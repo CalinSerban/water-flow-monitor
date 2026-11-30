@@ -1,0 +1,5 @@
+server/.env
+server/.venv/
+server/water_flow.db
+__pycache__/
+*.pyc

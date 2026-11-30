@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Water Flow Monitor — Locations</title>
+<style>
+  :root {
+    --bg: #0b1420;
+    --panel: #121f2e;
+    --panel-border: #1f3244;
+    --text: #e8f1f7;
+    --text-dim: #8aa3b5;
+    --accent: #38bdf8;
+    --good: #34d399;
+    --bad: #64748a;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2.5rem 1.25rem 4rem;
+    gap: 2rem;
+  }
+  header { text-align: center; }
+  header h1 { margin: 0; font-size: 1.6rem; font-weight: 600; }
+  header p { color: var(--text-dim); margin: 0.35rem 0 0; font-size: 0.9rem; }
+
+  section {
+    width: min(720px, 94vw);
+  }
+  section h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin: 0 0 0.75rem;
+  }
+
+  .location-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+  .location-card {
+    display: block;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.2s;
+  }
+  .location-card:hover { border-color: var(--accent); }
+  .location-card .name { font-weight: 600; margin-bottom: 0.4rem; }
+  .location-card .flow { color: var(--accent); font-size: 1.3rem; font-weight: 700; }
+  .location-card .flow .unit { font-size: 0.85rem; color: var(--text-dim); margin-left: 0.2rem; }
+  .location-card .pill {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.78rem; color: var(--text-dim); margin-top: 0.5rem;
+  }
+  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--bad); }
+  .dot.online { background: var(--good); box-shadow: 0 0 8px var(--good); }
+  .empty { color: var(--text-dim); font-size: 0.9rem; }
+
+  form {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+  }
+  form .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.3rem; }
+  input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.9rem;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  button[type="submit"] {
+    grid-column: 1 / -1;
+    background: var(--accent);
+    color: #04202c;
+    border: none;
+    border-radius: 8px;
+    padding: 0.65rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
+  #formMsg { font-size: 0.85rem; grid-column: 1 / -1; }
+  #formMsg.error { color: #f87171; }
+  #formMsg.ok { color: var(--good); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--panel-border); }
+  th { color: var(--text-dim); font-weight: 500; }
+  .status-scheduled { color: var(--warn); }
+  .status-sent { color: var(--good); }
+  .status-failed { color: #f87171; }
+
+  .delete-btn {
+    background: none;
+    border: 1px solid var(--panel-border);
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .delete-btn:hover {
+    border-color: #f87171;
+    color: #f87171;
+  }
+  .delete-btn:disabled { opacity: 0.5; cursor: default; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💧 Water Flow Monitor</h1>
+  <p>All locations</p>
+</header>
+
+<section>
+  <h2>Locations</h2>
+  <div id="locationGrid" class="location-grid">
+    <p class="empty">Loading…</p>
+  </div>
+</section>
+
+<section>
+  <h2>Book a stay</h2>
+  <form id="stayForm">
+    <div class="full">
+      <label for="locationSlug">Location slug</label>
+      <input id="locationSlug" name="location_slug" placeholder="e.g. flat-12-main-st" required />
+    </div>
+    <div class="full">
+      <label for="recipientEmail">Report recipient email</label>
+      <input id="recipientEmail" name="recipient_email" type="email" placeholder="guest@example.com" required />
+    </div>
+    <div>
+      <label for="checkIn">Check-in</label>
+      <input id="checkIn" name="check_in" type="datetime-local" required />
+    </div>
+    <div>
+      <label for="checkOut">Check-out</label>
+      <input id="checkOut" name="check_out" type="datetime-local" required />
+    </div>
+    <div id="formMsg"></div>
+    <button type="submit">Create stay</button>
+  </form>
+</section>
+
+<section>
+  <h2>Recent stays</h2>
+  <table>
+    <thead>
+      <tr><th>Location</th><th>Check-in</th><th>Check-out</th><th>Status</th><th>Total</th><th></th></tr>
+    </thead>
+    <tbody id="staysBody">
+      <tr><td colspan="6" class="empty">Loading…</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<script>
+  async function loadLocations() {
+    const grid = document.getElementById("locationGrid");
+    try {
+      const res = await fetch("/api/locations");
+      const locations = await res.json();
+      if (!locations.length) {
+        grid.innerHTML = '<p class="empty">No locations yet — once an ESP32 connects with a location slug, it shows up here.</p>';
+        return;
+      }
+      grid.innerHTML = locations.map((loc) => `
+        <a class="location-card" href="/dashboard?location=${encodeURIComponent(loc.slug)}">
+          <div class="name">${loc.name}</div>
+          <div class="flow">${Number(loc.flow_rate_lpm ?? 0).toFixed(2)}<span class="unit">L/min</span></div>
+          <div class="pill">
+            <span class="dot ${loc.connected ? "online" : ""}"></span>
+            ${loc.connected ? "Online" : "Offline"}
+          </div>
+        </a>
+      `).join("");
+    } catch (e) {
+      grid.innerHTML = '<p class="empty">Could not load locations.</p>';
+    }
+  }
+
+  function statusClass(status) {
+    return `status-${status}`;
+  }
+
+  async function loadStays() {
+    const body = document.getElementById("staysBody");
+    try {
+      const res = await fetch("/api/stays");
+      const stays = await res.json();
+      if (!stays.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">No stays booked yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = stays.map((s) => `
+        <tr>
+          <td>${s.location_slug ?? "—"}</td>
+          <td>${s.check_in.replace("T", " ")}</td>
+          <td>${s.check_out.replace("T", " ")}</td>
+          <td class="${statusClass(s.status)}">${s.status}</td>
+          <td>${s.total_liters != null ? s.total_liters.toFixed(2) + " L" : "—"}</td>
+          <td><button class="delete-btn" data-stay-id="${s.id}">Delete</button></td>
+        </tr>
+      `).join("");
+    } catch (e) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">Could not load stays.</td></tr>';
+    }
+  }
+
+  document.getElementById("staysBody").addEventListener("click", async (evt) => {
+    const btn = evt.target.closest(".delete-btn");
+    if (!btn) return;
+    if (!confirm("Delete this stay? This cannot be undone.")) return;
+
+    btn.disabled = true;
+    try {
+      const res = await fetch(`/api/stays/${btn.dataset.stayId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      loadStays();
+    } catch (e) {
+      alert(`Failed to delete stay: ${e.message}`);
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("stayForm").addEventListener("submit", async (evt) => {
+    evt.preventDefault();
+    const btn = evt.target.querySelector("button[type=submit]");
+    const msg = document.getElementById("formMsg");
+    msg.className = "";
+    msg.textContent = "";
+    btn.disabled = true;
+
+    const payload = {
+      location_slug: document.getElementById("locationSlug").value.trim(),
+      recipient_email: document.getElementById("recipientEmail").value.trim(),
+      check_in: document.getElementById("checkIn").value,
+      check_out: document.getElementById("checkOut").value,
+    };
+
+    try {
+      const res = await fetch("/api/stays", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail ? JSON.stringify(err.detail) : `HTTP ${res.status}`);
+      }
+      msg.className = "ok";
+      msg.textContent = "Stay created — report will be emailed automatically after check-out.";
+      evt.target.reset();
+      loadStays();
+    } catch (e) {
+      msg.className = "error";
+      msg.textContent = `Failed to create stay: ${e.message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  loadLocations();
+  loadStays();
+  setInterval(loadLocations, 5000);
+  setInterval(loadStays, 15000);
+</script>
+
+</body>
+</html>

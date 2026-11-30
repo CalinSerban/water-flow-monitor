@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Water Flow Monitor</title>
+<style>
+  :root {
+    --bg: #0b1420;
+    --panel: #121f2e;
+    --panel-border: #1f3244;
+    --text: #e8f1f7;
+    --text-dim: #8aa3b5;
+    --accent: #38bdf8;
+    --accent-dim: #1b4a5c;
+    --good: #34d399;
+    --bad: #64748a;
+    --pipe: #1a2b3a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2.5rem 1.25rem;
+    gap: 1.75rem;
+  }
+  header {
+    text-align: center;
+  }
+  header h1 {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.85rem;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+  .dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--bad);
+    transition: background 0.3s;
+  }
+  .dot.online { background: var(--good); box-shadow: 0 0 10px var(--good); }
+
+  .cards {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 1.25rem 1.75rem;
+    min-width: 170px;
+    text-align: center;
+  }
+  .card .label {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card .value {
+    font-size: 2.1rem;
+    font-weight: 700;
+    margin-top: 0.3rem;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .card .unit {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    margin-left: 0.25rem;
+  }
+
+  .pipe-wrap {
+    width: min(640px, 92vw);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 1.75rem 1.5rem;
+  }
+  .pipe {
+    width: 100%;
+    height: 90px;
+    display: block;
+  }
+  .pipe-track {
+    fill: var(--pipe);
+  }
+  .pulse {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 26 22;
+    opacity: 0.25;
+    transition: opacity 0.4s;
+  }
+  .pulse.flowing {
+    opacity: 1;
+    animation: flow 1.1s linear infinite;
+  }
+  @keyframes flow {
+    to { stroke-dashoffset: -480; }
+  }
+  .droplet {
+    opacity: 0;
+    transform-origin: center;
+  }
+  .droplet.flowing {
+    animation: drip 1.4s ease-in infinite;
+  }
+  @keyframes drip {
+    0%   { opacity: 0; transform: translateY(-6px) scale(0.6); }
+    15%  { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(18px) scale(0.9); }
+  }
+
+  footer {
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .reset-btn {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    font-size: 0.85rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .reset-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .reset-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💧 <span id="locationName">Water Flow Monitor</span></h1>
+  <div class="status-pill">
+    <span id="deviceDot" class="dot"></span>
+    <span id="deviceStatus">Waiting for device…</span>
+  </div>
+  <p><a id="backLink" href="/" style="color: var(--text-dim); font-size: 0.85rem;">&larr; all locations</a></p>
+</header>
+
+<div class="cards">
+  <div class="card">
+    <div class="label">Flow Rate</div>
+    <div class="value"><span id="flowRate">0.00</span><span class="unit">L/min</span></div>
+  </div>
+  <div class="card">
+    <div class="label">Total Volume</div>
+    <div class="value"><span id="totalLiters">0.000</span><span class="unit">L</span></div>
+  </div>
+  <div class="card">
+    <div class="label">Pulses</div>
+    <div class="value"><span id="pulses">0</span></div>
+  </div>
+</div>
+
+<button id="resetBtn" class="reset-btn">Reset measurement</button>
+
+<div class="pipe-wrap">
+  <svg class="pipe" viewBox="0 0 600 90" preserveAspectRatio="none">
+    <rect class="pipe-track" x="0" y="30" width="600" height="30" rx="15"></rect>
+    <path id="pulsePath" class="pulse" d="M 0 45 H 600"></path>
+    <g id="droplets">
+      <path class="droplet" data-delay="0"    d="M70 50 q6 10 0 18 q-6 -8 0 -18 Z" fill="#38bdf8"></path>
+      <path class="droplet" data-delay="0.35" d="M220 50 q6 10 0 18 q-6 -8 0 -18 Z" fill="#38bdf8"></path>
+      <path class="droplet" data-delay="0.7"  d="M380 50 q6 10 0 18 q-6 -8 0 -18 Z" fill="#38bdf8"></path>
+      <path class="droplet" data-delay="1.05" d="M520 50 q6 10 0 18 q-6 -8 0 -18 Z" fill="#38bdf8"></path>
+    </g>
+  </svg>
+</div>
+
+<footer id="lastUpdated">No data received yet.</footer>
+
+<script>
+  const slug = new URLSearchParams(location.search).get("location") || "default";
+  document.getElementById("locationName").textContent = slug;
+  document.title = `Water Flow Monitor — ${slug}`;
+
+  fetch(`/api/locations/${encodeURIComponent(slug)}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((info) => {
+      if (info && info.name) {
+        document.getElementById("locationName").textContent = info.name;
+        document.title = `Water Flow Monitor — ${info.name}`;
+      }
+    })
+    .catch(() => {});
+
+  const flowRateEl   = document.getElementById("flowRate");
+  const totalLitersEl = document.getElementById("totalLiters");
+  const pulsesEl      = document.getElementById("pulses");
+  const deviceDot     = document.getElementById("deviceDot");
+  const deviceStatus  = document.getElementById("deviceStatus");
+  const lastUpdated   = document.getElementById("lastUpdated");
+  const pulsePath     = document.getElementById("pulsePath");
+  const droplets      = document.querySelectorAll(".droplet");
+
+  droplets.forEach(d => {
+    d.style.animationDelay = `${d.dataset.delay}s`;
+  });
+
+  function setFlowing(isFlowing) {
+    pulsePath.classList.toggle("flowing", isFlowing);
+    droplets.forEach(d => d.classList.toggle("flowing", isFlowing));
+  }
+
+  function applyReading(data) {
+    const rate = Number(data.flow_rate_lpm ?? 0);
+    flowRateEl.textContent = rate.toFixed(2);
+    totalLitersEl.textContent = Number(data.total_liters ?? 0).toFixed(3);
+    pulsesEl.textContent = data.pulses ?? 0;
+
+    const online = Boolean(data.connected);
+    deviceDot.classList.toggle("online", online);
+    deviceStatus.textContent = online ? "Device online" : "Device offline";
+
+    setFlowing(online && rate > 0.05);
+
+    if (data.updated_at) {
+      lastUpdated.textContent = `Last update: ${data.updated_at}`;
+    } else if (!online) {
+      lastUpdated.textContent = "No data received yet.";
+    }
+  }
+
+  document.getElementById("resetBtn").addEventListener("click", async (evt) => {
+    const btn = evt.currentTarget;
+    btn.disabled = true;
+    try {
+      await fetch(`/api/locations/${encodeURIComponent(slug)}/reset`, { method: "POST" });
+    } catch (e) {
+      console.error("Reset failed", e);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function connect() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${proto}://${location.host}/ws/dashboard/${encodeURIComponent(slug)}`);
+
+    ws.onmessage = (evt) => {
+      try {
+        applyReading(JSON.parse(evt.data));
+      } catch (e) {
+        console.error("Bad message", e);
+      }
+    };
+    ws.onclose = () => {
+      deviceStatus.textContent = "Reconnecting to server…";
+      deviceDot.classList.remove("online");
+      setFlowing(false);
+      setTimeout(connect, 2000);
+    };
+    ws.onerror = () => ws.close();
+  }
+
+  connect();
+</script>
+
+</body>
+</html>
